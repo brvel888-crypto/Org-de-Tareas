@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- Metadatos básicos y vista adaptable a móviles -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Organizador de tareas y progreso diario hecho con HTML, CSS y JavaScript puro.">
+  <title>TaskFlow | Organizador de Tareas</title>
+
+  <style>
+    /* ===== Variables de color (tema claro) ===== */
+    :root {
+      --color-fondo: #f4f6fb;
+      --color-superficie: #ffffff;
+      --color-texto: #1f2937;
+      --color-texto-suave: #6b7280;
+      --color-primario: #6366f1;
+      --color-primario-hover: #4f46e5;
+      --color-borde: #e5e7eb;
+      --color-alta: #ef4444;
+      --color-media: #f59e0b;
+      --color-baja: #10b981;
+      --sombra: 0 4px 14px rgba(0, 0, 0, 0.06);
+      --radio: 12px;
+      --transicion: 0.25s ease;
+    }
+
+    /* ===== Variables del tema oscuro ===== */
+    body.oscuro {
+      --color-fondo: #0f172a;
+      --color-superficie: #1e293b;
+      --color-texto: #f1f5f9;
+      --color-texto-suave: #94a3b8;
+      --color-borde: #334155;
+      --sombra: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ===== Reset básico ===== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--color-fondo);
+      color: var(--color-texto);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background var(--transicion), color var(--transicion);
+    }
+
+    /* Texto oculto visualmente pero accesible para lectores de pantalla */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    /* ===== Barra de navegación ===== */
+    .header {
+      background: var(--color-superficie);
+      box-shadow: var(--sombra);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .nav__logo {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--color-primario);
+      text-decoration: none;
+    }
+
+    .nav__menu {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .nav__link {
+      color: var(--color-texto-suave);
+      text-decoration: none;
+      font-weight: 500;
+      padding-bottom: 4px;
+      border-bottom: 2px solid transparent;
+      transition: color var(--transicion), border-color var(--transicion);
+    }
+
+    .nav__link:hover,
+    .nav__link.activo {
+      color: var(--color-primario);
+      border-color: var(--color-primario);
+    }
+
+    .nav__toggle {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 1.6rem;
+      color: var(--color-texto);
+      cursor: pointer;
+    }
+
+    .btn-tema {
+      background: var(--color-fondo);
+      border: 1px solid var(--color-borde);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    /* ===== Contenedor y secciones ===== */
+    .contenedor {
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem;
+      flex: 1;
+    }
+
+    /* Solo se muestra la sección activa */
+    .seccion {
+      display: none;
+      animation: aparecer 0.3s ease;
+    }
+
+    .seccion.activa {
+      display: block;
+    }
+
+    .seccion > h2 {
+      margin-bottom: 1.25rem;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Panel de progreso ===== */
+    .panel-progreso {
+      background: var(--color-superficie);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .estadisticas {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .estadistica {
+      text-align: center;
+      background: var(--color-fondo);
+      border-radius: var(--radio);
+      padding: 0.75rem;
+    }
+
+    .estadistica__numero {
+      display: block;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--color-primario);
+    }
+
+    .estadistica__texto {
+      font-size: 0.85rem;
+      color: var(--color-texto-suave);
+    }
+
+    .progreso__info {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.4rem;
+    }
+
+    .progreso__barra {
+      height: 12px;
+      background: var(--color-borde);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .progreso__relleno {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--color-primario), var(--color-baja));
+      border-radius: 20px;
+      transition: width 0.4s ease;
+    }
+
+    /* ===== Distribución del gestor (Grid) ===== */
+    .gestor {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* ===== Formulario ===== */
+    .formulario {
+      background: var(--color-superficie);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .formulario h2 {
+      margin-bottom: 0.5rem;
+    }
+
+    .formulario label {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--color-borde);
+      border-radius: 8px;
+      background: var(--color-fondo);
+      color: var(--color-texto);
+      font-size: 0.95rem;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid var(--color-primario);
+      border-color: transparent;
+    }
+
+    input.invalido {
+      border-color: var(--color-alta);
+    }
+
+    .mensaje-error {
+      color: var(--color-alta);
+      font-size: 0.85rem;
+      min-height: 1.2em;
+    }
+
+    /* ===== Botones ===== */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transicion), transform var(--transicion);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn--primario {
+      background: var(--color-primario);
+      color: #fff;
+      margin-top: 0.5rem;
+    }
+
+    .btn--primario:hover {
+      background: var(--color-primario-hover);
+    }
+
+    .btn--secundario {
+      background: transparent;
+      color: var(--color-alta);
+      border: 1px solid var(--color-alta);
+      margin-top: 1rem;
+      width: 100%;
+    }
+
+    .btn--secundario:hover {
+      background: var(--color-alta);
+      color: #fff;
+    }
+
+    /* ===== Filtros ===== */
+    .lista-contenedor {
+      background: var(--color-superficie);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: 1.5rem;
+    }
+
+    .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .filtros__estado {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .filtros select {
+      width: auto;
+    }
+
+    .filtro {
+      background: var(--color-fondo);
+      color: var(--color-texto-suave);
+      border: 1px solid var(--color-borde);
+      border-radius: 20px;
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .filtro.activo {
+      background: var(--color-primario);
+      color: #fff;
+      border-color: var(--color-primario);
+    }
+
+    /* ===== Lista de tareas ===== */
+    .lista-tareas {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .tarea {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      background: var(--color-fondo);
+      border-radius: 10px;
+      border-left: 5px solid var(--color-media);
+      transition: opacity var(--transicion);
+    }
+
+    /* Color del borde según la prioridad */
+    .tarea--alta { border-left-color: var(--color-alta); }
+    .tarea--media { border-left-color: var(--color-media); }
+    .tarea--baja { border-left-color: var(--color-baja); }
+
+    .tarea__check {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--color-primario);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tarea__contenido {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tarea__titulo {
+      display: block;
+      word-break: break-word;
+    }
+
+    .tarea__etiquetas {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .etiqueta {
+      font-size: 0.72rem;
+      padding: 0.1rem 0.55rem;
+      border-radius: 20px;
+      background: var(--color-superficie);
+      color: var(--color-texto-suave);
+      border: 1px solid var(--color-borde);
+    }
+
+    .tarea__eliminar {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity var(--transicion);
+    }
+
+    .tarea__eliminar:hover {
+      opacity: 1;
+    }
+
+    /* Estilo de tarea completada: texto tachado y más tenue */
+    .tarea.completada {
+      opacity: 0.6;
+    }
+
+    .tarea.completada .tarea__titulo {
+      text-decoration: line-through;
+      color: var(--color-texto-suave);
+    }
+
+    .lista-vacia {
+      text-align: center;
+      color: var(--color-texto-suave);
+      padding: 2rem 0;
+      display: none;
+    }
+
+    /* ===== Tarjetas (guía y acerca de) ===== */
+    .tarjetas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .tarjeta {
+      background: var(--color-superficie);
+      border-radius: var(--radio);
+      box-shadow: var(--sombra);
+      padding: 1.5rem;
+    }
+
+    .tarjeta h3 {
+      margin: 0.5rem 0;
+    }
+
+    .tarjeta p {
+      color: var(--color-texto-suave);
+    }
+
+    .tarjeta__icono {
+      font-size: 2rem;
+    }
+
+    .tarjeta--ancha h3 {
+      margin-top: 1rem;
+    }
+
+    .lista-tecnologias {
+      padding-left: 1.25rem;
+      color: var(--color-texto-suave);
+    }
+
+    /* ===== Pie de página ===== */
+    .footer {
+      text-align: center;
+      padding: 1.25rem;
+      color: var(--color-texto-suave);
+      font-size: 0.85rem;
+    }
+
+    /* ===== Responsivo: tablet ===== */
+    @media (max-width: 860px) {
+      .gestor {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ===== Responsivo: móvil ===== */
+    @media (max-width: 600px) {
+      .nav__toggle {
+        display: block;
+      }
+
+      /* Menú desplegable en móvil */
+      .nav__menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        background: var(--color-superficie);
+        padding: 1rem;
+        box-shadow: var(--sombra);
+      }
+
+      .nav__menu.abierto {
+        display: flex;
+      }
+
+      .estadistica__numero {
+        font-size: 1.4rem;
+      }
+
+      .filtros {
+        flex-direction: column;
+      }
+
+      .filtros select {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== Barra de navegación superior ===== -->
+  <header class="header">
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="#inicio" class="nav__logo">✔ TaskFlow</a>
+
+      <!-- Botón hamburguesa (solo visible en móvil) -->
+      <button class="nav__toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+
+      <ul class="nav__menu" id="navMenu">
+        <li><a href="#inicio" class="nav__link activo" data-seccion="inicio">Inicio / Gestor</a></li>
+        <li><a href="#como-funciona" class="nav__link" data-seccion="como-funciona">Cómo funciona</a></li>
+        <li><a href="#acerca" class="nav__link" data-seccion="acerca">Acerca del proyecto</a></li>
+        <li>
+          <!-- Botón de modo claro/oscuro -->
+          <button class="btn-tema" id="btnTema" aria-label="Cambiar tema">🌙</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="contenedor">
+
+    <!-- ===== SECCIÓN 1: Gestor de tareas ===== -->
+    <section id="inicio" class="seccion activa">
+
+      <!-- Panel de progreso -->
+      <article class="panel-progreso" aria-label="Resumen de progreso">
+        <div class="estadisticas">
+          <div class="estadistica">
+            <span class="estadistica__numero" id="totalTareas">0</span>
+            <span class="estadistica__texto">Totales</span>
+          </div>
+          <div class="estadistica">
+            <span class="estadistica__numero" id="tareasCompletadas">0</span>
+            <span class="estadistica__texto">Completadas</span>
+          </div>
+          <div class="estadistica">
+            <span class="estadistica__numero" id="tareasPendientes">0</span>
+            <span class="estadistica__texto">Pendientes</span>
+          </div>
+        </div>
+
+        <div class="progreso">
+          <div class="progreso__info">
+            <span>Progreso del día</span>
+            <strong id="porcentaje">0%</strong>
+          </div>
+          <div class="progreso__barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barraContenedor">
+            <div class="progreso__relleno" id="barraProgreso"></div>
+          </div>
+        </div>
+      </article>
+
+      <div class="gestor">
+        <!-- Formulario para agregar tareas -->
+        <form class="formulario" id="formTarea" novalidate>
+          <h2>Nueva tarea</h2>
+
+          <label for="tituloTarea">Título</label>
+          <input type="text" id="tituloTarea" placeholder="Ej. Estudiar para el examen" maxlength="100">
+          <p class="mensaje-error" id="mensajeError" aria-live="polite"></p>
+
+          <label for="categoriaTarea">Categoría</label>
+          <select id="categoriaTarea">
+            <option value="Estudio">Estudio</option>
+            <option value="Personal">Personal</option>
+            <option value="Proyecto">Proyecto</option>
+            <option value="Hogar">Hogar</option>
+          </select>
+
+          <label for="prioridadTarea">Prioridad</label>
+          <select id="prioridadTarea">
+            <option value="Alta">Alta</option>
+            <option value="Media" selected>Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+
+          <button type="submit" class="btn btn--primario">+ Agregar tarea</button>
+        </form>
+
+        <!-- Lista y filtros -->
+        <div class="lista-contenedor">
+          <div class="filtros">
+            <div class="filtros__estado" role="group" aria-label="Filtrar por estado">
+              <button class="filtro activo" data-filtro="todas">Todas</button>
+              <button class="filtro" data-filtro="pendientes">Pendientes</button>
+              <button class="filtro" data-filtro="completadas">Completadas</button>
+            </div>
+
+            <label for="filtroCategoria" class="sr-only">Filtrar por categoría</label>
+            <select id="filtroCategoria">
+              <option value="todas">Todas las categorías</option>
+              <option value="Estudio">Estudio</option>
+              <option value="Personal">Personal</option>
+              <option value="Proyecto">Proyecto</option>
+              <option value="Hogar">Hogar</option>
+            </select>
+          </div>
+
+          <!-- Aquí JavaScript inserta las tareas -->
+          <ul class="lista-tareas" id="listaTareas"></ul>
+          <p class="lista-vacia" id="listaVacia">No hay tareas para mostrar. ¡Agrega una! 🚀</p>
+
+          <button class="btn btn--secundario" id="btnLimpiar">🧹 Limpiar completadas</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SECCIÓN 2: Guía de uso ===== -->
+    <section id="como-funciona" class="seccion">
+      <h2>¿Cómo funciona?</h2>
+      <div class="tarjetas">
+        <article class="tarjeta">
+          <span class="tarjeta__icono">📝</span>
+          <h3>1. Agrega</h3>
+          <p>Escribe el título, elige una categoría y una prioridad, y presiona "Agregar tarea".</p>
+        </article>
+        <article class="tarjeta">
+          <span class="tarjeta__icono">✅</span>
+          <h3>2. Completa</h3>
+          <p>Marca la casilla de una tarea para completarla. Vuelve a marcarla para dejarla pendiente.</p>
+        </article>
+        <article class="tarjeta">
+          <span class="tarjeta__icono">🔍</span>
+          <h3>3. Filtra</h3>
+          <p>Usa los filtros por estado y por categoría para enfocarte en lo importante.</p>
+        </article>
+        <article class="tarjeta">
+          <span class="tarjeta__icono">📊</span>
+          <h3>4. Avanza</h3>
+          <p>Revisa tu barra de progreso. Tus tareas se guardan automáticamente en el navegador.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== SECCIÓN 3: Acerca del proyecto ===== -->
+    <section id="acerca" class="seccion">
+      <h2>Acerca del proyecto</h2>
+      <article class="tarjeta tarjeta--ancha">
+        <p><strong>TaskFlow</strong> es el Proyecto Final de Desarrollo Web: un organizador de tareas ligero, responsivo y sin frameworks.</p>
+        <h3>Tecnologías</h3>
+        <ul class="lista-tecnologias">
+          <li>HTML5 semántico</li>
+          <li>CSS3 (Flexbox, Grid, variables CSS)</li>
+          <li>JavaScript puro (Vanilla JS)</li>
+          <li>localStorage para persistencia</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="anio"></span> TaskFlow · Proyecto Final de Desarrollo Web</p>
+  </footer>
+
+  <script>
+    /* ==========================================================
+       TaskFlow - Organizador de Tareas y Progreso Diario
+       JavaScript puro (Vanilla JS)
+       ========================================================== */
+
+    // Se ejecuta cuando el HTML está completamente cargado
+    document.addEventListener("DOMContentLoaded", () => {
+
+      // ===== 1. Constantes y estado de la aplicación =====
+      const CLAVE_TAREAS = "taskflow_tareas"; // Clave en localStorage para las tareas
+      const CLAVE_TEMA = "taskflow_tema";     // Clave en localStorage para el tema
+
+      let tareas = cargarTareas();      // Arreglo con todas las tareas
+      let filtroEstado = "todas";       // todas | pendientes | completadas
+      let filtroCategoria = "todas";    // todas | Estudio | Personal | Proyecto | Hogar
+
+      // ===== 2. Referencias a elementos del DOM =====
+      const formTarea = document.getElementById("formTarea");
+      const inputTitulo = document.getElementById("tituloTarea");
+      const selectCategoria = document.getElementById("categoriaTarea");
+      const selectPrioridad = document.getElementById("prioridadTarea");
+      const mensajeError = document.getElementById("mensajeError");
+      const listaTareas = document.getElementById("listaTareas");
+      const listaVacia = document.getElementById("listaVacia");
+      const botonesFiltro = document.querySelectorAll(".filtro");
+      const selectFiltroCategoria = document.getElementById("filtroCategoria");
+      const btnLimpiar = document.getElementById("btnLimpiar");
+      const btnTema = document.getElementById("btnTema");
+      const menuToggle = document.getElementById("menuToggle");
+      const navMenu = document.getElementById("navMenu");
+      const enlacesNav = document.querySelectorAll(".nav__link");
+
+      // ===== 3. Persistencia con localStorage =====
+
+      // Lee las tareas guardadas; si no hay o hay un error, devuelve un arreglo vacío
+      function cargarTareas() {
+        try {
+          const datos = JSON.parse(localStorage.getItem(CLAVE_TAREAS));
+          return Array.isArray(datos) ? datos : [];
+        } catch (error) {
+          return [];
+        }
+      }
+
+      // Guarda el arreglo de tareas como texto JSON
+      function guardarTareas() {
+        localStorage.setItem(CLAVE_TAREAS, JSON.stringify(tareas));
+      }
+
+      // ===== 4. Gestión de tareas =====
+
+      // Agrega una nueva tarea al arreglo
+      function agregarTarea(titulo, categoria, prioridad) {
+        const nuevaTarea = {
+          id: Date.now(),          // ID único basado en la fecha actual
+          titulo: titulo,
+          categoria: categoria,
+          prioridad: prioridad,
+          completada: false
+        };
+        tareas.unshift(nuevaTarea); // Las más recientes aparecen primero
+        actualizarApp();
+      }
+
+      // Cambia el estado de una tarea entre completada y pendiente
+      function alternarTarea(id) {
+        tareas = tareas.map((tarea) =>
+          tarea.id === id ? { ...tarea, completada: !tarea.completada } : tarea
+        );
+        actualizarApp();
+      }
+
+      // Elimina una tarea por su ID
+      function eliminarTarea(id) {
+        tareas = tareas.filter((tarea) => tarea.id !== id);
+        actualizarApp();
+      }
+
+      // Elimina todas las tareas completadas (con confirmación)
+      function limpiarCompletadas() {
+        const hayCompletadas = tareas.some((tarea) => tarea.completada);
+        if (!hayCompletadas) {
+          alert("No hay tareas completadas para limpiar.");
+          return;
+        }
+        if (confirm("¿Deseas eliminar todas las tareas completadas?")) {
+          tareas = tareas.filter((tarea) => !tarea.completada);
+          actualizarApp();
+        }
+      }
+
+      // ===== 5. Filtros =====
+
+      // Devuelve solo las tareas que cumplen con ambos filtros
+      function obtenerTareasFiltradas() {
+        return tareas.filter((tarea) => {
+          const cumpleEstado =
+            filtroEstado === "todas" ||
+            (filtroEstado === "pendientes" && !tarea.completada) ||
+            (filtroEstado === "completadas" && tarea.completada);
+
+          const cumpleCategoria =
+            filtroCategoria === "todas" || tarea.categoria === filtroCategoria;
+
+          return cumpleEstado && cumpleCategoria;
+        });
+      }
+
+      // ===== 6. Renderizado (dibujar en pantalla) =====
+
+      // Crea el elemento <li> de una tarea
+      function crearElementoTarea(tarea) {
+        const li = document.createElement("li");
+        li.className = `tarea tarea--${tarea.prioridad.toLowerCase()}`;
+        if (tarea.completada) li.classList.add("completada");
+        li.dataset.id = tarea.id;
+
+        // Casilla para marcar como completada
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.className = "tarea__check";
+        check.checked = tarea.completada;
+        check.setAttribute("aria-label", `Marcar "${tarea.titulo}" como completada`);
+
+        // Contenido: título y etiquetas
+        const contenido = document.createElement("div");
+        contenido.className = "tarea__contenido";
+
+        const titulo = document.createElement("span");
+        titulo.className = "tarea__titulo";
+        titulo.textContent = tarea.titulo; // textContent evita inyección de HTML
+
+        const etiquetas = document.createElement("div");
+        etiquetas.className = "tarea__etiquetas";
+        etiquetas.innerHTML = `
+          <span class="etiqueta">📁 ${tarea.categoria}</span>
+          <span class="etiqueta">⚡ ${tarea.prioridad}</span>
+        `;
+
+        contenido.append(titulo, etiquetas);
+
+        // Botón para eliminar
+        const btnEliminar = document.createElement("button");
+        btnEliminar.className = "tarea__eliminar";
+        btnEliminar.textContent = "🗑️";
+        btnEliminar.setAttribute("aria-label", `Eliminar "${tarea.titulo}"`);
+
+        li.append(check, contenido, btnEliminar);
+        return li;
+      }
+
+      // Dibuja la lista de tareas según los filtros activos
+      function renderizarTareas() {
+        listaTareas.innerHTML = "";
+        const filtradas = obtenerTareasFiltradas();
+
+        filtradas.forEach((tarea) => {
+          listaTareas.appendChild(crearElementoTarea(tarea));
+        });
+
+        // Muestra el mensaje si no hay tareas visibles
+        listaVacia.style.display = filtradas.length === 0 ? "block" : "none";
+      }
+
+      // Actualiza contadores y barra de progreso
+      function actualizarProgreso() {
+        const total = tareas.length;
+        const completadas = tareas.filter((tarea) => tarea.completada).length;
+        const pendientes = total - completadas;
+        const porcentaje = total === 0 ? 0 : Math.round((completadas / total) * 100);
+
+        document.getElementById("totalTareas").textContent = total;
+        document.getElementById("tareasCompletadas").textContent = completadas;
+        document.getElementById("tareasPendientes").textContent = pendientes;
+        document.getElementById("porcentaje").textContent = `${porcentaje}%`;
+        document.getElementById("barraProgreso").style.width = `${porcentaje}%`;
+        document.getElementById("barraContenedor").setAttribute("aria-valuenow", porcentaje);
+      }
+
+      // Función central: guarda y vuelve a dibujar todo
+      function actualizarApp() {
+        guardarTareas();
+        renderizarTareas();
+        actualizarProgreso();
+      }
+
+      // ===== 7. Validación del formulario =====
+
+      function mostrarError(mensaje) {
+        mensajeError.textContent = mensaje;
+        inputTitulo.classList.add("invalido");
+        inputTitulo.focus();
+      }
+
+      function limpiarError() {
+        mensajeError.textContent = "";
+        inputTitulo.classList.remove("invalido");
+      }
+
+      // ===== 8. Modo claro / oscuro =====
+
+      function aplicarTema(tema) {
+        const esOscuro = tema === "oscuro";
+        document.body.classList.toggle("oscuro", esOscuro);
+        btnTema.textContent = esOscuro ? "☀️" : "🌙";
+      }
+
+      // ===== 9. Navegación entre secciones =====
+
+      function mostrarSeccion(idSeccion) {
+        // Si el ID no existe, regresa a inicio
+        const seccionDestino = document.getElementById(idSeccion) ? idSeccion : "inicio";
+
+        document.querySelectorAll(".seccion").forEach((seccion) => {
+          seccion.classList.toggle("activa", seccion.id === seccionDestino);
+        });
+
+        enlacesNav.forEach((enlace) => {
+          enlace.classList.toggle("activo", enlace.dataset.seccion === seccionDestino);
+        });
+
+        // Cierra el menú móvil después de navegar
+        navMenu.classList.remove("abierto");
+        menuToggle.setAttribute("aria-expanded", "false");
+      }
+
+      // ===== 10. Eventos =====
+
+      // Envío del formulario
+      formTarea.addEventListener("submit", (evento) => {
+        evento.preventDefault(); // Evita que la página se recargue
+        const titulo = inputTitulo.value.trim();
+
+        if (titulo === "") {
+          mostrarError("⚠️ El título no puede estar vacío.");
+          return;
+        }
+        if (titulo.length < 3) {
+          mostrarError("⚠️ El título debe tener al menos 3 caracteres.");
+          return;
+        }
+
+        agregarTarea(titulo, selectCategoria.value, selectPrioridad.value);
+        limpiarError();
+        formTarea.reset();
+        selectPrioridad.value = "Media";
+        inputTitulo.focus();
+      });
+
+      // Quita el error mientras el usuario escribe
+      inputTitulo.addEventListener("input", limpiarError);
+
+      // Delegación de eventos: un solo listener para toda la lista
+      listaTareas.addEventListener("click", (evento) => {
+        const li = evento.target.closest(".tarea");
+        if (!li) return;
+        const id = Number(li.dataset.id);
+
+        if (evento.target.classList.contains("tarea__check")) {
+          alternarTarea(id);
+        } else if (evento.target.classList.contains("tarea__eliminar")) {
+          eliminarTarea(id);
+        }
+      });
+
+      // Filtros por estado
+      botonesFiltro.forEach((boton) => {
+        boton.addEventListener("click", () => {
+          botonesFiltro.forEach((b) => b.classList.remove("activo"));
+          boton.classList.add("activo");
+          filtroEstado = boton.dataset.filtro;
+          renderizarTareas();
+        });
+      });
+
+      // Filtro por categoría
+      selectFiltroCategoria.addEventListener("change", () => {
+        filtroCategoria = selectFiltroCategoria.value;
+        renderizarTareas();
+      });
+
+      // Limpiar completadas
+      btnLimpiar.addEventListener("click", limpiarCompletadas);
+
+      // Cambiar tema y guardarlo
+      btnTema.addEventListener("click", () => {
+        const nuevoTema = document.body.classList.contains("oscuro") ? "claro" : "oscuro";
+        aplicarTema(nuevoTema);
+        localStorage.setItem(CLAVE_TEMA, nuevoTema);
+      });
+
+      // Abrir/cerrar menú en móvil
+      menuToggle.addEventListener("click", () => {
+        const abierto = navMenu.classList.toggle("abierto");
+        menuToggle.setAttribute("aria-expanded", String(abierto));
+      });
+
+      // Navegación por hash (#inicio, #como-funciona, #acerca)
+      window.addEventListener("hashchange", () => {
+        mostrarSeccion(location.hash.slice(1));
+      });
+
+      // ===== 11. Inicialización =====
+      aplicarTema(localStorage.getItem(CLAVE_TEMA) || "claro");
+      mostrarSeccion(location.hash.slice(1) || "inicio");
+      document.getElementById("anio").textContent = new Date().getFullYear();
+      renderizarTareas();
+      actualizarProgreso();
+    });
+  </script>
+</body>
+</html>
